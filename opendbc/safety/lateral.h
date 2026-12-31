@@ -2,8 +2,7 @@
 #define SAFETY_LATERAL_H
 
 #include "opendbc/safety/declarations.h"
-
-static uint32_t safety_ts;
+#include "opendbc/safety/aol.h"
 
 // ISO 11270
 static const float ISO_LATERAL_ACCEL = 3.0f;  // m/s^2
@@ -74,7 +73,7 @@ static bool steer_torque_cmd_checks(int desired_torque, bool steer_req, const To
   bool violation = false;
   uint32_t ts = safety_ts;
 
-  if (safety.controls_allowed) {
+  if (steering_allowed()) {
     // Some safety models support variable torque limit based on vehicle speed
     int max_torque = limits.max_torque;
     if (limits.dynamic_max_torque) {
@@ -109,7 +108,7 @@ static bool steer_torque_cmd_checks(int desired_torque, bool steer_req, const To
   }
 
   bool torque_requested = desired_torque != 0;
-  if (!safety.controls_allowed && torque_requested) {
+  if (!steering_allowed() && torque_requested) {
     violation = true;
   }
 
@@ -151,7 +150,7 @@ static bool steer_torque_cmd_checks(int desired_torque, bool steer_req, const To
   }
 
   // reset to 0 if either controls is not allowed or there's a violation
-  if (violation || !safety.controls_allowed) {
+  if (violation || !steering_allowed()) {
     safety.valid_steer_req_count = 0;
     safety.invalid_steer_req_count = 0;
     safety.desired_torque_last = 0;

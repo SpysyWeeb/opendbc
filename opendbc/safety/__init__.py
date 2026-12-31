@@ -7,3 +7,4 @@ class ALTERNATIVE_EXPERIENCE:
   DEFAULT = 0
   RAISE_LONGITUDINAL_LIMITS_TO_ISO_MAX = 8
   ALLOW_AEB = 16
+  AOL_ENABLE = 1024  # steering without cruise control, see aol.h

@@ -249,6 +249,7 @@ uint32_t microsecond_timer_get(void);
 
 void safety_tick(void);
 void safety_heartbeat(bool engaged);
+void safety_heartbeat_aol(bool engaged);
 void safety_heartbeat_check(void);
 void safety_alternative_experience(int alt_exp);
 
@@ -308,6 +309,15 @@ typedef struct {
   // state for controls_allowed timeout logic
   bool heartbeat_engaged;             // openpilot enabled, passed in heartbeat USB command
   uint32_t heartbeat_engaged_mismatches;  // count of mismatches between heartbeat_engaged and controls_allowed
+
+  // steering without cruise control, see aol.h
+  bool lateral_allowed;
+  bool heartbeat_engaged_aol;         // openpilot confirms it, passed in the heartbeat USB command
+  bool aol_requested;                 // the driver turned it on, waits for heartbeat_engaged_aol
+  uint32_t aol_request_ts;
+  bool aol_button_prev;
+  bool aol_main_button;               // the button of the main switch was pressed a moment ago
+  uint32_t aol_main_button_ts;
 
   // for safety modes with angle steering control
   uint32_t rt_angle_msgs;

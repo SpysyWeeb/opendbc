@@ -54,7 +54,9 @@ static const LongitudinalLimits HYUNDAI_LONG_LIMITS = {
   {.msg = {{0x386, 0, 8, 100U, .ignore_checksum = true, .ignore_counter = true, .ignore_quality_flag = true}, { 0 }, { 0 }}},           \
   {.msg = {{0x394, 0, 8, 100U, .ignore_checksum = true, .ignore_counter = true, .ignore_quality_flag = true}, { 0 }, { 0 }}},           \
 
-#define HYUNDAI_SCC12_ADDR_CHECK(scc_bus)                                                                            \
+// SCC12, and SCC11 for the main switch of the cruise control
+#define HYUNDAI_SCC_ADDR_CHECK(scc_bus)                                                                              \
+  {.msg = {{0x420, (scc_bus), 8, 50U, .ignore_checksum = true, .ignore_counter = true, .ignore_quality_flag = true}, { 0 }, { 0 }}}, \
   {.msg = {{0x421, (scc_bus), 8, 50U, .max_counter = 15U, .ignore_quality_flag = true}, { 0 }, { 0 }}}, \
 
 #define HYUNDAI_FCEV_GAS_ADDR_CHECK \
@@ -140,6 +142,11 @@ static void hyundai_rx_hook(const CANPacket_t *msg) {
     hyundai_common_cruise_state_check(cruise_engaged);
   }
 
+  // SCC11, on the same bus
+  if (msg_matches(msg, 0x420U, safety_setup.hyundai_camera_scc ? 2U : 0U)) {
+    aol_main_switch(GET_BIT(msg, 0U));
+  }
+
   if (msg_matches(msg, 0x251U, 0U)) {
     int torque_driver_new = from_offset(GET_BYTES_LE(msg, 0, 2) & 0x7ffU, 1024);
     // update array of samples
@@ -151,6 +158,7 @@ static void hyundai_rx_hook(const CANPacket_t *msg) {
     uint8_t cruise_button = msg->data[0] & 0x7U;
     bool main_button = GET_BIT(msg, 3U);
     hyundai_common_cruise_buttons_check(cruise_button, main_button);
+    aol_main_button(main_button);
   }
 
   // gas press, different for EV, hybrid, and ICE models
@@ -299,7 +307,7 @@ static safety_config hyundai_init(uint16_t param) {
     static const RxCheck hyundai_cam_scc_rx_checks[] = {
       HYUNDAI_COMMON_RX_CHECKS
       HYUNDAI_WHL_SPD_TCS_RX_CHECKS
-      HYUNDAI_SCC12_ADDR_CHECK(2)
+      HYUNDAI_SCC_ADDR_CHECK(2)
     };
 
     ret = BUILD_SAFETY_CFG(hyundai_cam_scc_rx_checks, HYUNDAI_CAMERA_SCC_TX_MSGS);
@@ -307,13 +315,13 @@ static safety_config hyundai_init(uint16_t param) {
     static const RxCheck hyundai_rx_checks[] = {
        HYUNDAI_COMMON_RX_CHECKS
        HYUNDAI_WHL_SPD_TCS_RX_CHECKS
-       HYUNDAI_SCC12_ADDR_CHECK(0)
+       HYUNDAI_SCC_ADDR_CHECK(0)
     };
 
     static const RxCheck hyundai_fcev_rx_checks[] = {
       HYUNDAI_COMMON_RX_CHECKS
       HYUNDAI_WHL_SPD_TCS_RX_CHECKS
-      HYUNDAI_SCC12_ADDR_CHECK(0)
+      HYUNDAI_SCC_ADDR_CHECK(0)
       HYUNDAI_FCEV_GAS_ADDR_CHECK
     };
 
@@ -332,7 +340,7 @@ static safety_config hyundai_legacy_init(uint16_t param) {
   static const RxCheck hyundai_legacy_rx_checks[] = {
     HYUNDAI_COMMON_RX_CHECKS
     HYUNDAI_LEGACY_WHL_SPD_TCS_RX_CHECKS
-    HYUNDAI_SCC12_ADDR_CHECK(0)
+    HYUNDAI_SCC_ADDR_CHECK(0)
   };
 
   hyundai_common_init(param);

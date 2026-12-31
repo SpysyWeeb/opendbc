@@ -182,6 +182,7 @@ static bool rx_msg_safety_check(const CANPacket_t *msg,
   bool valid = is_msg_valid(index);
   if (!valid) {
     exit_controls();
+    aol_exit();
   }
   return valid;
 }
@@ -195,6 +196,7 @@ static bool rx_hook_copy(const CANPacket_t *msg) {
 
   // Handles gas, brake, and regen paddle
   generic_rx_checks();
+  aol_rx(msg);
 
   // the relay malfunction hook runs on all incoming rx messages.
   // check all applicable tx msgs for liveness on sending bus.
@@ -284,6 +286,7 @@ static void tick_copy(void) {
     if (status->lagging || !is_msg_valid(i)) {
       rx_checks_invalid = true;
       exit_controls();
+      aol_exit();
     }
   }
 
@@ -440,6 +443,16 @@ void safety_tick(void) {
 void safety_heartbeat(bool engaged) {
   safety_a.state.heartbeat_engaged = engaged;
   safety_b.state.heartbeat_engaged = engaged;
+}
+
+// off is immediate. A request that is newer than this heartbeat keeps waiting for the next one
+void safety_heartbeat_aol(bool engaged) {
+  safety_a.state.heartbeat_engaged_aol = engaged;
+  safety_b.state.heartbeat_engaged_aol = engaged;
+  if (!engaged) {
+    safety_a.state.lateral_allowed = false;
+    safety_b.state.lateral_allowed = false;
+  }
 }
 
 void safety_alternative_experience(int alt_exp) {
